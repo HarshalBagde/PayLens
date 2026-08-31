@@ -1,265 +1,232 @@
 # PayLens
 
-## See where your salary goes.
+### See where your salary goes.
 
-PayLens estimates annual and monthly take-home pay from a gross Italian salary (RAL). It models the 2026 statutory tax rules for a standard private-sector employee based in Milan, Lombardy — and shows every deduction step explicitly, so nothing is hidden.
+[→ Live Demo](https://paylens-silk.vercel.app) · [→ GitHub Repository](https://github.com/HarshalBagde/PayLens)
 
+PayLens is an open, transparent salary estimation tool that calculates estimated monthly and annual take-home pay from an Italian gross annual salary (**RAL** — *Reddito Annuo Lordo*). It models the audited **2026 statutory tax rules** for a standard private-sector employee based in **Milan (Lombardy)**, presenting every statutory deduction step explicitly so nothing is hidden.
+
+[![Live Demo](https://img.shields.io/badge/demo-paylens--silk.vercel.app-brightgreen)](https://paylens-silk.vercel.app)
 [![Tests](https://img.shields.io/badge/tests-240%20passed-brightgreen)](./src/tests/salaryCalculator.test.ts)
 [![TypeScript](https://img.shields.io/badge/typescript-strict-blue)](./tsconfig.json)
 [![Tax Year](https://img.shields.io/badge/tax%20rules-Italy%202026-blueviolet)](./TAX_AUDIT.md)
 
 ---
 
-## Live Demo
+## Live vs. Local Usage
 
-> **[LIVE_DEMO_URL_HERE](LIVE_DEMO_URL_HERE)**
+### Use the Live Version (No Installation Required)
+
+Open **[https://paylens-silk.vercel.app](https://paylens-silk.vercel.app)** in any web browser.
+
+You do **not** need:
+- Node.js or local dev servers
+- Any backend or database
+- Any API keys or `.env` configuration
+- Any special environment setup
+
+The production web app is deployed and fully operational on Vercel.
 
 ---
 
-## What does PayLens do?
+## What Problem Does PayLens Solve?
 
-Enter a gross annual salary (RAL). PayLens calculates:
+In Italy, translating a contractual gross annual salary (RAL) into actual take-home pay is notoriously confusing. Payslips (*buste paga*) combine multi-tiered INPS contributions, progressive 3-bracket IRPEF, phased employment tax credits (*Art. 13 TUIR*), cuneo fiscale relief (*Law 207/2024*), and regional/municipal surcharges.
+
+Most online salary calculators provide opaque numbers or outdated rulesets without explaining the math. **PayLens provides full transparency**:
+- **Input:** Gross Annual Salary (RAL) in EUR (e.g. `€40,000`).
+- **Output:** Estimated monthly net take-home (12 payments), annual net total, effective tax/deduction rate, and a sequential, step-by-step breakdown explaining where every euro goes.
+
+---
+
+## High-Level Calculation Flow
+
+PayLens computes take-home pay through a pure, 12-step calculation engine:
 
 ```
 Gross Annual Salary (RAL)
-  │
-  ├─ 1. Employee social security (INPS)
-  │       9.19% base FPLD rate; +1% on income above €56,224 up to the €122,295 cap
-  │
-  ▼
-Taxable Income = RAL − INPS
-  │
-  ├─ 2. Gross IRPEF (national income tax)
-  │       23% on income up to €28,000
-  │       33% on income from €28,001 to €50,000
-  │       43% on income above €50,000
-  │
-  ├─ 3. Art. 13 TUIR employment tax credit  (reduces IRPEF)
-  │       Phased formula; zero above €50,000
-  │
-  ├─ 4. Cuneo fiscale relief (Law 207/2024)  (reduces IRPEF)
-  │       Income ≤ €20,000 → somma aggiuntiva esente (7.1% / 5.3% / 4.8% tiers)
-  │       Income €20,001–€40,000 → additional deduction (€1,000 tapering to €0)
-  │
-  ▼
-Net IRPEF = max(0, Gross IRPEF − credits)
-  │
-  ├─ 5. Lombardy regional surcharge
-  │       1.23% (≤€15k) · 1.58% (€15k–€28k) · 1.72% (€28k–€50k) · 1.73% (>€50k)
-  │
-  ├─ 6. Milan municipal surcharge
-  │       0.80% flat on taxable income; exempt if taxable income ≤ €23,000
-  │
-  ▼
+        ↓
+Employee INPS Contributions (9.19% standard FPLD + 1% above €56,224 up to €122,295 cap)
+        ↓
+Taxable Income (Reddito Imponibile = RAL − INPS)
+        ↓
+Progressive Gross IRPEF (23% ≤€28k · 33% €28k–€50k · 43% >€50k)
+        ↓
+Employment Tax Credits & Cuneo Fiscale Relief
+  ├─ Art. 13 TUIR employment credit (phased out to €0 at €50k)
+  ├─ Cuneo Fiscale (≤€20k): statutory low-income benefit (7.1% / 5.3% / 4.8%)
+  └─ Cuneo Fiscale (€20k–€40k): additional employment deduction (€1,000 tapering to €0)
+        ↓
+Net National IRPEF = max(0, Gross IRPEF − Statutory Credits)
+        ↓
+Lombardy Regional Surcharge (Progressive 1.23% / 1.58% / 1.72% / 1.73%)
+        ↓
+Milan Municipal Surcharge (0.80% flat; fully exempt if Taxable Income ≤ €23,000)
+        ↓
 Total Deductions = INPS + Net IRPEF + Regional + Municipal
-Estimated Annual Net  = RAL − Total Deductions
-Estimated Monthly Net = Annual Net ÷ 12
+        ↓
+Estimated Annual Net Salary = RAL − Total Deductions
+        ↓
+Estimated Monthly Net Salary = Annual Net ÷ 12
 ```
 
----
-
-## Who is it for?
-
-- **Employees** comparing job offers and wanting to understand what a stated RAL actually means in monthly pay.
-- **Job candidates** who receive an offer in gross terms and need a quick sanity check.
-- **HR and product teams** exploring how to make compensation more transparent.
-- Anyone curious about how Italian payroll taxes are structured.
-
-PayLens is not an official payroll system. It does not replace a payslip or a qualified tax advisor.
+> **Disclaimer:** PayLens is an independent transparency tool providing educational estimates for standard employment scenarios. It does not constitute official tax, legal, or personalized payroll advice.
 
 ---
 
-## Benchmark scenario
+## Benchmark Scope & Assumptions
 
-To keep the model precise without overcomplicating the interface, PayLens assumes a single fixed scenario:
+To ensure mathematical precision without cluttering the interface, this prototype models a defined standard benchmark:
 
-| Parameter | Value |
+| Parameter | Benchmark Scope |
 |---|---|
-| Location | Milan (Comune di Milano), Lombardy |
-| Currency | EUR (€) |
-| Tax year | 2026 |
-| Contract | Permanent full-time private-sector employee (*tempo indeterminato*, CCNL industry / services) |
-| Pension fund | Standard FPLD (AGO / INPS) |
-| Work period | Full tax year (365 days) |
-| Family status | Single, no dependants |
-| Other income | None |
-| Special regimes | None (standard IRPEF; no *impatriati* or *forfettario*) |
+| **Location** | Milan (*Comune di Milano*), Lombardy region, Italy |
+| **Currency** | EUR (€) |
+| **Tax Year** | 2026 statutory rules |
+| **Contract** | Permanent full-time private-sector employee (*tempo indeterminato*, CCNL industry / services) |
+| **Pension Scheme** | Standard FPLD (*Fondo Pensioni Lavoratori Dipendenti / AGO*) |
+| **Work Period** | Full tax year (365 days) |
+| **Family Status** | Single employee, no dependants (no spouse/child tax credits) |
+| **Other Income** | None (RAL equals total employment income / *reddito complessivo*) |
+| **Special Regimes** | Standard ordinary IRPEF (no *regime forfettario* or *impatriati* tax relief) |
 
-For a complete list of what is included and excluded, see [ASSUMPTIONS.md](./ASSUMPTIONS.md).
+For a complete breakdown of included factors and exclusions, see [ASSUMPTIONS.md](./ASSUMPTIONS.md).
 
 ---
 
-## Quick Start
+## Quick Start (Run Locally)
 
 ### Prerequisites
-
-- Node.js
+- Node.js (v18+ recommended)
 - npm
 
-No specific version constraint is declared; use a current LTS release of Node.
-
-### Install and run
-
+### 1. Clone and Install
 ```bash
 # Clone the repository
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd paylens
+git clone https://github.com/HarshalBagde/PayLens.git
+cd PayLens
 
 # Install dependencies
 npm install
-
-# Start the local dev server
-npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+### 2. Start Development Server
+```bash
+npm run dev
+```
+Vite will start the local dev server and output the local URL (typically `http://localhost:5173/`).
 
-### Run tests
-
+### 3. Run Automated Tests
 ```bash
 npm test
 ```
+Executes the Vitest test suite (**240 / 240 passing unit and boundary tests**).
 
-240 unit tests covering benchmark scenarios, exact threshold boundaries, and mathematical invariants.
-
-### Type-check
-
+### 4. Code Quality & Type Checks
 ```bash
+# Run linter (Oxlint)
+npm run lint
+
+# Run TypeScript type checker
 npx tsc --noEmit
 ```
 
-### Lint
-
-```bash
-npm run lint
-```
-
-### Production build
-
+### 5. Create Production Build
 ```bash
 npm run build
 ```
-
-Output is in `dist/`.
+Generates an optimized production bundle in the `dist/` directory.
 
 ---
 
-## Project structure
+## Project Structure
 
-```
+```text
 paylens/
 ├── src/
 │   ├── components/
 │   │   ├── calculator/
-│   │   │   └── SalaryInput.tsx         # Input field, preset chips, validation
+│   │   │   └── SalaryInput.tsx         # Accessible input, preset chips, validation
 │   │   ├── results/
-│   │   │   ├── SalarySummary.tsx       # Monthly and annual take-home hero card
-│   │   │   └── SalaryBreakdown.tsx     # Step-by-step deduction narrative
+│   │   │   ├── SalarySummary.tsx       # Monthly & annual take-home hero card
+│   │   │   └── SalaryBreakdown.tsx     # Sequential 3-step deduction breakdown
 │   │   └── information/
-│   │       ├── Assumptions.tsx         # Collapsible benchmark profile
-│   │       └── Methodology.tsx         # Collapsible statutory references
+│   │       ├── Assumptions.tsx         # Collapsible benchmark profile drawer
+│   │       └── Methodology.tsx         # Collapsible statutory references drawer
 │   ├── config/
-│   │   └── taxRules.ts                 # ⚠ FROZEN — all 2026 tax constants
+│   │   └── taxRules.ts                 # ⚠ FROZEN — 2026 statutory rates, brackets & thresholds
 │   ├── lib/
-│   │   └── salaryCalculator.ts         # ⚠ FROZEN — calculation engine
+│   │   └── salaryCalculator.ts         # ⚠ FROZEN — 12-step pure calculation engine
 │   ├── tests/
-│   │   └── salaryCalculator.test.ts    # ⚠ FROZEN — 240 regression tests
+│   │   └── salaryCalculator.test.ts    # ⚠ FROZEN — 240 regression & boundary tests
 │   ├── types/
 │   │   └── salary.ts                   # TypeScript domain interfaces
-│   ├── App.tsx                         # App shell and state
-│   ├── index.css                       # Design system
-│   └── main.tsx                        # Entry point
+│   ├── App.tsx                         # Main app shell & calculation state
+│   ├── index.css                       # Editorial European design system
+│   └── main.tsx                        # React 19 entry point
 ├── scripts/
-│   └── generateExamples.ts             # Regenerates CALCULATION_EXAMPLES.md tables
+│   └── generateExamples.ts             # CLI script to verify benchmark outputs
+├── public/
+│   └── favicon.svg                     # Brand favicon
 ├── .agents/
-│   ├── rules/ponytail.md               # Always-on Ponytail coding guidelines
-│   └── skills/ponytail/SKILL.md        # Ponytail on-demand skill
-├── AGENTS.md                           # Engineering conventions and tax-engine freeze rules
-├── ASSUMPTIONS.md                      # Benchmark profile and exclusions
+│   ├── rules/ponytail.md               # Always-on Ponytail minimalist coding guidelines
+│   └── skills/ponytail/SKILL.md        # Ponytail skill specification
+├── AGENTS.md                           # Engineering conventions & tax freeze rules
+├── ASSUMPTIONS.md                      # Comprehensive benchmark assumptions & exclusions
 ├── TAX_AUDIT.md                        # Full legal audit record with statutory citations
-├── CALCULATION_EXAMPLES.md             # Step-by-step verification tables (€20k–€120k)
+├── CALCULATION_EXAMPLES.md             # Verified step-by-step tables (€20k–€120k RAL)
 ├── package.json                        # Dependencies and scripts
-├── tsconfig.json                       # TypeScript project references
-└── vite.config.ts                      # Vite + Tailwind + Vitest config
+├── tsconfig.json                       # Root TypeScript config
+└── vite.config.ts                      # Vite + Tailwind CSS v4 + Vitest config
 ```
 
 ---
 
-## Tax rules and calculation engine
+## Tax Engine & Verified References
 
-All tax constants live in [`src/config/taxRules.ts`](./src/config/taxRules.ts). Every constant is documented with its statutory source.
+All tax parameters and calculation routines are isolated in dedicated domain files:
 
-The calculation logic lives in [`src/lib/salaryCalculator.ts`](./src/lib/salaryCalculator.ts). It is a pure function — no side effects, no global state — that takes a gross salary and returns a `SalaryCalculationResult` object. UI components only read from this result; they do not contain any tax logic.
-
-These two files, the test suite, and the two audit documents (`TAX_AUDIT.md`, `CALCULATION_EXAMPLES.md`) are **frozen**. They represent a completed, audited implementation of the 2026 Italian statutory rules. Any future change requires an explicit review — see `AGENTS.md` for the protocol.
-
----
-
-## 2026 tax rules at a glance
-
-| Rule | Rate / threshold | Authority |
-|---|---|---|
-| IRPEF bracket 1 | 23% on income ≤ €28,000 | Law 199/2025, Budget Law 2026 |
-| IRPEF bracket 2 | 33% on income €28,001–€50,000 | Law 199/2025 |
-| IRPEF bracket 3 | 43% on income > €50,000 | Law 199/2025 |
-| INPS base rate | 9.19% (standard FPLD) | INPS Circolare n. 6/2026 |
-| INPS supplement | +1% on income portion > €56,224 | INPS Circolare n. 6/2026 |
-| INPS cap | €122,295 | INPS Circolare n. 6/2026 |
-| Art. 13 employment credit | Fixed €1,955 at ≤€15k, phased to €0 at €50k | Art. 13 TUIR |
-| Cuneo fiscale (≤ €20k) | 7.1% / 5.3% / 4.8% tiers | Law 207/2024, Art. 1 c.4 |
-| Cuneo fiscale (€20k–€40k) | €1,000 tapering to €0 at €40k | Law 207/2024, Art. 1 c.7 |
-| Lombardy regional tax | Progressive 1.23% → 1.73% | Dipartimento delle Finanze |
-| Milan municipal tax | 0.80% flat; exempt if taxable income ≤ €23,000 | Comune di Milano delibera 46/2020 |
-
-Full citations, methodology notes, and audited edge cases: [TAX_AUDIT.md](./TAX_AUDIT.md)  
-Verified step-by-step outputs for benchmark salaries: [CALCULATION_EXAMPLES.md](./CALCULATION_EXAMPLES.md)
+- [`src/config/taxRules.ts`](./src/config/taxRules.ts): Isolated tax constants with statutory citations (*Budget Law 2026 No. 199/2025, INPS Circolare n. 6/2026, Law 207/2024, Art. 13 TUIR*).
+- [`src/lib/salaryCalculator.ts`](./src/lib/salaryCalculator.ts): Pure calculation engine — takes a gross salary number and returns a fully detailed `SalaryCalculationResult`. Zero UI coupling.
+- [`src/tests/salaryCalculator.test.ts`](./src/tests/salaryCalculator.test.ts): 240 automated regression tests verifying benchmark salaries, exact bracket thresholds, and mathematical invariants.
+- [`TAX_AUDIT.md`](./TAX_AUDIT.md): Systematic audit document recording legal citations and verified formulas.
+- [`CALCULATION_EXAMPLES.md`](./CALCULATION_EXAMPLES.md): Step-by-step reference tables for benchmark salaries (€20k to €120k).
 
 ---
 
-## Testing
+## 2026 Tax Rules Summary Table
 
-The 240 tests in [`src/tests/salaryCalculator.test.ts`](./src/tests/salaryCalculator.test.ts) cover:
-
-- **Benchmark salaries:** €20k, €28k, €30k, €40k, €50k, €75k, €120k — each field verified against hand-calculated expected values.
-- **Exact threshold boundaries:** every bracket edge for IRPEF, INPS, Art. 13, cuneo fiscale, and the Milan municipal exemption.
-- **Mathematical invariants:** `net < gross`, `deductions > 0`, `monthly = annual / 12`, net IRPEF is non-negative, cuneo fiscale tiers are mutually exclusive.
-- **Input validation:** empty, zero, negative, and very large values; decimal and comma formatting.
-
-```bash
-npm test
-```
-
-All 240 tests must remain green before any change to the protected tax engine files.
+| Rule | Rate / Threshold (2026) | Statutory Authority | Status |
+|---|---|---|---|
+| **IRPEF Bracket 1** | 23% on income up to €28,000 | Law No. 199/2025 (Budget Law 2026) | Audited & Verified |
+| **IRPEF Bracket 2** | 33% on income €28,001–€50,000 | Law No. 199/2025 | Audited & Verified |
+| **IRPEF Bracket 3** | 43% on income above €50,000 | Law No. 199/2025 | Audited & Verified |
+| **INPS Base Rate** | 9.19% (standard FPLD employee share) | INPS Circolare n. 6/2026 | Audited & Verified |
+| **INPS 1% Supplement** | +1% on income portion > €56,224 | INPS Circolare n. 6/2026 | Audited & Verified |
+| **INPS Contribution Cap** | €122,295 maximum taxable cap | INPS Circolare n. 6/2026 | Audited & Verified |
+| **Art. 13 Employment Credit** | Fixed €1,955 (≤€15k), phased to €0 at €50k | Art. 13, TUIR | Audited & Verified |
+| **Cuneo Fiscale (≤€20k)** | 7.1% (≤€8.5k) / 5.3% (€8.5k–€15k) / 4.8% (€15k–€20k) | Law No. 207/2024, Art. 1 c.4 | Audited & Verified |
+| **Cuneo Fiscale (€20k–€40k)**| Fixed €1,000 (€20k–€32k), linear taper to €0 at €40k | Law No. 207/2024, Art. 1 c.7 | Audited & Verified |
+| **Lombardy Regional Tax** | Progressive: 1.23% (≤15k) / 1.58% (15k–28k) / 1.72% (28k–50k) / 1.73% (>50k) | Dipartimento delle Finanze | Audited & Verified |
+| **Milan Municipal Tax** | 0.80% flat; exempt if taxable income ≤ €23,000 | Comune di Milano delibera n. 46/2020 | Audited & Verified |
 
 ---
 
-## Engineering notes
+## Engineering Philosophy & Ponytail Compliance
 
-**Separation of concerns:** UI components never contain tax formulas. They receive a pre-computed `SalaryCalculationResult` and format it for display.
-
-**Dependencies:** Two runtime dependencies (`react`, `react-dom`). This is the minimum for a React application.
-
-**Ponytail:** The project follows the [Ponytail](https://github.com/DietrichGebert/ponytail) coding convention — a YAGNI-driven approach that favours native platform features and minimal new code. The tax engine is explicitly exempt from Ponytail compression: in financial software, explicit and auditable is preferable to concise.
+- **Minimalist Architecture:** Follows the [Ponytail](https://github.com/DietrichGebert/ponytail) coding convention (*"The best code is the code you never wrote"*). Uses standard TypeScript/JavaScript built-ins, native HTML/CSS features, and avoids unnecessary abstractions.
+- **Zero Bloat:** Exactly two runtime dependencies (`react`, `react-dom`).
+- **Strict Separation of Concerns:** UI components contain zero tax formulas and strictly consume calculation results.
+- **Auditable Tax Logic:** Financial domain logic is intentionally explicit and protected against uncontrolled simplification.
 
 ---
 
 ## Limitations
 
-PayLens is a prototype for a defined benchmark scenario. Actual take-home pay may differ due to:
-
-- Sector-specific CCNL funds or supplemental healthcare contributions
-- 13th / 14th month disbursement timing
-- Variable pay, bonuses, or corporate welfare benefits (*premi di risultato*, *fringe benefits*)
-- Individual deductions (dependants, medical expenses, mortgage interest)
-- Severance (TFR), which accrues separately and is not part of monthly net pay
+PayLens provides estimates for the standard benchmark profile. Actual take-home pay on an official payslip (*busta paga*) may differ due to:
+- Sector-specific CCNL funds or supplementary healthcare (*assistenza sanitaria integrativa*)
+- 13th / 14th month disbursement timing adjustments
+- Variable pay, overtime, production bonuses (*premi di risultato* taxed at 1%), or corporate welfare
+- Personal tax deductions (dependants, mortgage interest, medical expenses, home renovations)
+- Severance pay (TFR), which is accrued separately by the employer and is not part of net monthly salary
 - Special tax regimes (e.g. *impatriati* relief, *regime forfettario*)
-
-PayLens does not provide official tax, legal, or payroll advice.
-
----
-
-## Repository metadata
-
-**Suggested GitHub description:** `Transparent Italian salary take-home estimator for a standard Milan employment scenario (2026 tax rules).`
-
-**Suggested topics:** `react` · `typescript` · `vite` · `tailwindcss` · `salary-calculator` · `payroll` · `italy` · `irpef` · `hr-tech` · `milan`
